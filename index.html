@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>সহজ ফটো এডিটর ও A4 প্রিন্ট স্টুডিও</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Hind Siliguri', sans-serif; }
+    .ps-tool-btn.active { background-color: #f59e0b; color: #0f172a; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); }
+    .checkerboard {
+      background-color: #e2e8f0;
+      background-image: linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+    @media print {
+      @page { size: A4 portrait; margin: 0mm; }
+      html, body {
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        overflow: hidden !important;
+      }
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 210mm !important;
+        height: 297mm !important;
+        margin: 0 !important;
+        background: #fff !important;
+        box-shadow: none !important;
+        box-sizing: border-box !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- হেডার -->
+  <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30 shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-lg shadow">📸</div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">সহজ ফটো এডিটর ও A4 প্রিন্ট স্টুডিও</h1>
+        <p class="text-[11px] text-slate-500">পাসপোর্ট সাইজ ফটো • পেন টুল • ব্যাকগ্রাউন্ড রিমুভ • A4 প্রিন্ট</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-1">
+        <button id="tab-editor-btn" onclick="switchTab('editor')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white shadow text-slate-900 transition">ফটো এডিটর</button>
+        <button id="tab-a4-btn" onclick="switchTab('a4')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">A4 প্রিন্ট লেআউট</button>
+      </div>
+      <button onclick="openApiModal()" class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">🔑 API Key</button>
+      <button onclick="document.getElementById('file-input').click()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow transition">⬆️ ছবি আপলোড</button>
+      <input id="file-input" type="file" accept="image/*" class="hidden" onchange="handleFileUpload(event)" />
+    </div>
+  </header>
+
+  <!-- মূল কন্টেন্ট -->
+  <main class="flex-1 p-3 max-w-[1600px] w-full mx-auto">
+
+    <!-- এডিটর ভিউ -->
+    <div id="view-editor" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- বাম প্যানেল: কন্ট্রোল ও নির্দেশনা -->
+      <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-3 space-y-3.5 shadow-sm max-h-[85vh] overflow-y-auto">
+        <!-- ছবির সাইজ -->
+        <div>
+          <h2 class="text-xs font-bold text-slate-800 border-l-4 border-amber-500 pl-2 mb-2">ছবির সাইজ</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="setPhotoSize(45, 55, this)" class="size-btn py-1.5 px-2 rounded-lg border-2 border-amber-500 bg-amber-50 text-amber-800 text-[11px] font-bold">পাসপোর্ট (45×55mm)</button>
+            <button onclick="setPhotoSize(35, 45, this)" class="size-btn py-1.5 px-2 rounded-lg border border-slate-200 text-slate-700 text-[11px] font-bold">ভিসা (35×45mm)</button>
+            <button onclick="setPhotoSize(20, 25, this)" class="size-btn py-1.5 px-2 rounded-lg border border-slate-200 text-slate-700 text-[11px] font-bold">স্ট্যাম্প (20×25mm)</button>
+            <button onclick="setPhotoSize(50, 50, this)" class="size-btn py-1.5 px-2 rounded-lg border border-slate-200 text-slate-700 text-[11px] font-bold">US ভিসা (50×50mm)</button>
+          </div>
+        </div>
+
+        <!-- ব্যাকগ্রাউন্ড -->
+        <div>
+          <h2 class="text-xs font-bold text-slate-800 border-l-4 border-amber-500 pl-2 mb-2">ব্যাকগ্রাউন্ড</h2>
+          <div class="flex flex-wrap items-center gap-1.5 mb-2">
+            <button onclick="setBgColor('transparent', this)" class="bg-swatch w-7 h-7 rounded-lg border-2 border-slate-300 checkerboard" title="স্বচ্ছ"></button>
+            <button onclick="setBgColor('#ffffff', this)" class="bg-swatch w-7 h-7 rounded-lg border-2 border-slate-300 bg-white" title="সাদা"></button>
+            <button onclick="setBgColor('#0ea5e9', this)" class="bg-swatch w-7 h-7 rounded-lg border-2 border-amber-500 bg-sky-500" title="আকাশি"></button>
+            <button onclick="setBgColor('#2563eb', this)" class="bg-swatch w-7 h-7 rounded-lg border-2 border-slate-200 bg-blue-600" title="নীল"></button>
+            <button onclick="setBgColor('#64748b', this)" class="bg-swatch w-7 h-7 rounded-lg border-2 border-slate-200 bg-slate-500" title="ধূসর"></button>
+            <button onclick="setBgColor('#059669', this)" class="bg-swatch w-7 h-7 rounded-lg border-2 border-slate-200 bg-emerald-600" title="সবুজ"></button>
+            <button onclick="setBgColor('#dc2626', this)" class="bg-swatch w-7 h-7 rounded-lg border-2 border-slate-200 bg-red-600" title="লাল"></button>
+            <button onclick="setBgColor('#fef3c7', this)" class="bg-swatch w-7 h-7 rounded-lg border-2 border-slate-200 bg-amber-100" title="ক্রিম"></button>
+            <input type="color" id="custom-bg-color" value="#0ea5e9" onchange="setBgColor(this.value)" class="w-7 h-7 rounded-lg cursor-pointer border-0" title="কাস্টম কালার" />
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 mb-2">
+            <button onclick="selectTool('wand')" class="py-1.5 px-1 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 text-[11px] font-bold">🪄 ক্লিক মুছুন</button>
+            <button onclick="selectTool('eraser')" class="py-1.5 px-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-bold">🧽 ইরেজার</button>
+            <button onclick="selectTool('crop')" class="py-1.5 px-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-700 text-[11px] font-bold">✂️ ক্রপ বক্স</button>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-600 mb-0.5">
+            <span>ব্যাকগ্রাউন্ড টলারেন্স: <strong id="tol-val">35</strong></span>
+          </div>
+          <input type="range" id="bg-tolerance" min="5" max="100" value="35" oninput="document.getElementById('tol-val').textContent=this.value" class="w-full accent-amber-500" />
+        </div>
+
+        <!-- অতিরিক্ত নির্দেশনা -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold text-slate-800 border-l-4 border-amber-500 pl-2">অতিরিক্ত নির্দেশনা</h2>
+            <button onclick="resetFilters()" class="text-[11px] font-bold text-amber-600 hover:underline">রিসেট</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 mb-2.5">
+            <button onclick="applyQuickPreset('beauty')" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold">✨ সৌন্দর্য বৃদ্ধি</button>
+            <button onclick="applyQuickPreset('bright')" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold">☀️ ছবি উজ্জ্বল</button>
+            <button onclick="applyQuickPreset('studio')" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold">⚡ স্টুডিও লাইট</button>
+            <button onclick="centerHead()" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold">🎯 মাথা সোজা</button>
+            <button onclick="toggleFlip()" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold">↔️ ফ্লিপ করুন</button>
+            <button onclick="rotateRight90()" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold">↻ ডানে ঘোরান</button>
+            <button onclick="addTextPrompt()" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold">T টেক্সট বসান</button>
+            <button onclick="undoBgEdit()" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-[11px] font-bold">↩️ আনডু (Ctrl+Z)</button>
+          </div>
+
+          <!-- স্লাইডারসমূহ -->
+          <div class="space-y-2 text-[11px]">
+            <div>
+              <div class="flex justify-between font-semibold text-slate-600"><span>উজ্জ্বলতা</span><span id="bright-val">100%</span></div>
+              <input type="range" id="bright-slider" min="50" max="170" value="100" oninput="updateFilters()" class="w-full accent-amber-500" />
+            </div>
+            <div>
+              <div class="flex justify-between font-semibold text-slate-600"><span>কন্ট্রাস্ট</span><span id="contrast-val">100%</span></div>
+              <input type="range" id="contrast-slider" min="50" max="170" value="100" oninput="updateFilters()" class="w-full accent-amber-500" />
+            </div>
+            <div>
+              <div class="flex justify-between font-semibold text-slate-600"><span>জুম</span><span id="zoom-val">100%</span></div>
+              <input type="range" id="zoom-slider" min="50" max="250" value="100" oninput="setZoom(this.value)" class="w-full accent-amber-500" />
+            </div>
+            <div>
+              <div class="flex justify-between items-center font-semibold text-slate-600">
+                <span>ঘোরান (Angle 360°)</span>
+                <div class="flex items-center gap-1">
+                  <span id="angle-val">0°</span>
+                  <button onclick="setAngle(0)" class="px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[10px]">0°</button>
+                </div>
+              </div>
+              <input type="range" id="angle-slider" min="0" max="360" value="0" oninput="setAngle(this.value)" class="w-full accent-amber-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- AI অটো পাসপোর্ট -->
+        <button onclick="generateAutoPassportAI()" id="btn-ai-auto" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs font-bold shadow-md transition">
+          ✨ অটো পাসপোর্ট তৈরি করুন
+        </button>
+      </aside>
+
+      <!-- মাঝের ক্যানভাস ও টুলবক্স -->
+      <section class="lg:col-span-6 bg-slate-900 rounded-2xl p-3 flex flex-col gap-2.5 shadow-lg min-h-[520px]">
+        <!-- টপ বার -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="mode-hint" class="text-slate-300 font-medium">টিপস: ছবি আপলোড করুন অথবা Ctrl+U চাপুন।</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btn-apply-crop" onclick="applyCrop()" class="hidden px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold">ক্রপ সম্পন্ন</button>
+            <button id="btn-apply-pen" onclick="applyPenCutout()" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-bold">ব্যাকগ্রাউন্ড রিমুভ</button>
+            <button id="btn-clear-pen" onclick="clearPenPath()" class="hidden px-2.5 py-1 rounded-lg bg-rose-500 text-white font-bold">পাথ বাতিল</button>
+            <button onclick="undoBgEdit()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold" title="Ctrl+Z">↩️ Undo</button>
+            <button onclick="redoBgEdit()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold" title="Ctrl+Y">↪️ Redo</button>
+            <button onclick="newPhoto()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">➕ নতুন ছবি</button>
+          </div>
+        </div>
+
+        <!-- বাম টুলবক্স + ক্যানভাস -->
+        <div class="flex-1 flex gap-2.5 min-h-[440px]">
+          <div class="w-12 bg-slate-800/90 border border-slate-700 rounded-xl p-1.5 flex flex-col items-center gap-1.5">
+            <button data-tool="move" onclick="selectTool('move')" class="ps-tool-btn active w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 flex items-center justify-center text-base" title="মুভ মোড">✥</button>
+            <button data-tool="crop" onclick="selectTool('crop')" class="ps-tool-btn w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 flex items-center justify-center text-base" title="ক্রপ বক্স">✂️</button>
+            <button data-tool="pen" onclick="selectTool('pen')" class="ps-tool-btn w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 flex items-center justify-center text-base" title="পেন টুল (ব্যাকগ্রাউন্ড রিমুভ)">✒️</button>
+            <button data-tool="wand" onclick="selectTool('wand')" class="ps-tool-btn w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 flex items-center justify-center text-base" title="ম্যাজিক ওয়ান্ড">🪄</button>
+            <button data-tool="brush" onclick="selectTool('brush')" class="ps-tool-btn w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 flex items-center justify-center text-base" title="ব্রাশ">🖌️</button>
+            <button data-tool="eraser" onclick="selectTool('eraser')" class="ps-tool-btn w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 flex items-center justify-center text-base" title="ইরেজার">🧽</button>
+            <button data-tool="bucket" onclick="selectTool('bucket')" class="ps-tool-btn w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 flex items-center justify-center text-base" title="পেইন্ট বাকেট">🪣</button>
+            <button data-tool="eyedropper" onclick="selectTool('eyedropper')" class="ps-tool-btn w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 flex items-center justify-center text-base" title="আইড্রপার">💧</button>
+            <button onclick="addTextPrompt()" class="w-9 h-9 rounded-lg text-slate-200 hover:bg-slate-700 flex items-center justify-center text-base font-bold" title="টেক্সট বসান">T</button>
+          </div>
+
+          <div id="canvas-dropzone" class="flex-1 rounded-xl border-2 border-dashed border-slate-700 bg-slate-800/40 flex items-center justify-center p-3 overflow-hidden relative">
+            <div id="upload-placeholder" class="text-center space-y-2.5">
+              <div class="w-14 h-14 mx-auto rounded-full bg-slate-700/80 flex items-center justify-center text-2xl">🖼️</div>
+              <p class="text-white font-bold text-base">একটি ছবি আপলোড করুন</p>
+              <p class="text-slate-400 text-xs">ক্লিক করুন অথবা ছবি টেনে এনে ছেড়ে দিন</p>
+              <button onclick="document.getElementById('file-input').click()" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow">⬆️ ছবি আপলোড করুন</button>
+              <p class="text-[11px] text-slate-500">Ctrl+U</p>
+            </div>
+            <canvas id="editor-canvas" class="hidden max-w-full max-h-[520px] rounded-lg shadow-2xl checkerboard cursor-move"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ডান প্যানেল: সংরক্ষিত ছবি ও ডাউনলোড -->
+      <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-3 space-y-3 shadow-sm max-h-[85vh] flex flex-col">
+        <div class="space-y-2">
+          <h2 class="text-xs font-bold text-slate-800 border-l-4 border-emerald-500 pl-2">একক ছবি ডাউনলোড / প্রিন্ট</h2>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="downloadSinglePhoto()" class="py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">⬇️ ডাউনলোড</button>
+            <button onclick="switchTab('a4')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">🖨️ A4 পেজে নিন</button>
+          </div>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <div class="space-y-2">
+          <h2 class="text-xs font-bold text-slate-800 border-l-4 border-amber-500 pl-2">কাজ সংরক্ষণ করুন</h2>
+          <input type="text" id="save-name-input" placeholder="নাম বা মোবাইল নাম্বার লিখুন..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:border-amber-500" />
+          <button onclick="saveCurrentWork()" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow transition">💾 কাজ সংরক্ষণ করুন</button>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <div class="flex-1 flex flex-col min-h-0 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold text-slate-800">সংরক্ষিত ছবি</h2>
+          </div>
+          <input type="text" id="search-saved-input" oninput="renderSavedGallery()" placeholder="🔍 নাম বা নাম্বার দিয়ে খুঁজুন..." class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-slate-50 focus:outline-none focus:border-amber-500" />
+          <div id="saved-gallery" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- A4 প্রিন্ট ভিউ -->
+    <div id="view-a4" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <aside class="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm">
+        <h2 class="text-sm font-bold text-slate-900 border-l-4 border-emerald-500 pl-2">A4 প্রিন্ট সেটিংস</h2>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">প্রতি লাইনে ছবির সংখ্যা</label>
+          <select id="a4-cols" onchange="onA4ColsChange()" class="w-full p-2 rounded-lg border border-slate-200 text-xs font-semibold bg-slate-50">
+            <option value="4">১ লাইনে ৪ পিস</option>
+            <option value="5" selected>১ লাইনে ৫ পিস</option>
+            <option value="6">১ লাইনে ৬ পিস</option>
+            <option value="7">১ লাইনে ৭ পিস</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">মোট কপি সংখ্যা</label>
+          <div class="flex items-center gap-2 mb-2">
+            <button onclick="changeA4Copies(-1)" class="w-9 h-9 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-lg">-</button>
+            <input type="number" id="a4-copies" min="1" max="50" value="5" oninput="renderA4Sheet()" class="flex-1 text-center py-1.5 rounded-lg border border-slate-200 font-bold text-sm" />
+            <button onclick="changeA4Copies(1)" class="w-9 h-9 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-lg">+</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setA4Copies(1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold">1</button>
+            <button onclick="setA4Copies(2)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold">2</button>
+            <button onclick="setA4Copies(3)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold">3</button>
+            <button onclick="setA4Copies(4)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold">4</button>
+            <button onclick="setA4Copies(5)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold">5</button>
+            <button onclick="setA4Copies(10)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold">10</button>
+            <button onclick="setA4Copies(15)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold">15</button>
+            <button onclick="setA4Copies(20)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold">20</button>
+            <button onclick="setA4Copies(30)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold">30</button>
+            <button onclick="setA4Copies(36)" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold">সম্পূর্ণ</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1"><span>ছবির মাঝের গ্যাপ (mm)</span><span id="gap-val">3 mm</span></div>
+          <input type="range" id="a4-gap" min="1" max="10" value="3" oninput="document.getElementById('gap-val').textContent=this.value+' mm'; renderA4Sheet()" class="w-full accent-emerald-600" />
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1"><span>ওপরের মার্জিন (mm)</span><span id="margin-val">8 mm</span></div>
+          <input type="range" id="a4-margin" min="3" max="25" value="8" oninput="document.getElementById('margin-val').textContent=this.value+' mm'; renderA4Sheet()" class="w-full accent-emerald-600" />
+        </div>
+
+        <button onclick="printA4Sheet()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow">🖨️ সরাসরি A4 প্রিন্ট</button>
+        <button onclick="downloadA4Sheet()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow">⬇️ A4 পেজ ডাউনলোড</button>
+      </aside>
+
+      <section class="lg:col-span-9 flex justify-center bg-slate-200/70 rounded-2xl p-4 overflow-auto">
+        <div id="print-area" class="bg-white shadow-xl" style="width: 210mm; min-height: 297mm; padding: 8mm; box-sizing: border-box;">
+          <div id="a4-grid" class="flex flex-wrap justify-start content-start"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- API Key মডাল -->
+  <div id="api-modal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="text-base font-bold text-slate-900">🔑 Gemini API Key সেট করুন</h3>
+      <p class="text-xs text-slate-500">আপনার নিজস্ব Google AI Studio API Key বসিয়ে সংরক্ষণ করুন।</p>
+      <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeApiModal()" class="px-4 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">বাতিল</button>
+        <button onclick="saveApiKey()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">সংরক্ষণ করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- মুছুন কনফার্মেশন মডাল -->
+  <div id="delete-modal" class="hidden fixed inset-0 bg-slate-900/60 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl text-center">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">🗑️</div>
+      <p id="delete-modal-text" class="text-sm font-bold text-slate-800">আপনি কি ছবিটি মুছে ফেলতে চান?</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeDeleteModal()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">বাতিল</button>
+        <button onclick="confirmDeletePhoto()" class="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">হ্যাঁ, মুছুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- টোস্ট নোটিফিকেশন -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-bold shadow-xl z-50"></div>
+
+  <script>
+    const editorCanvas = document.getElementById('editor-canvas');
+    const editorCtx = editorCanvas.getContext('2d');
+    const workCanvas = document.createElement('canvas');
+    const workCtx = workCanvas.getContext('2d');
+    let workImgLoaded = false;
+
+    const state = {
+      tool: 'move',
+      bgColor: '#0ea5e9',
+      photoWmm: 45,
+      photoHmm: 55,
+      zoom: 1,
+      angle: 0,
+      flipH: false,
+      offsetX: 0,
+      offsetY: 0,
+      brightness: 100,
+      contrast: 100,
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      cropStart: null,
+      cropEnd: null,
+      penPoints: [],
+      history: [],
+      redoHistory: [],
+      pendingDeleteId: null,
+      apiKey: localStorage.getItem('gemini_api_key') || ''
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function switchTab(tab) {
+      const isEditor = tab === 'editor';
+      document.getElementById('view-editor').classList.toggle('hidden', !isEditor);
+      document.getElementById('view-a4').classList.toggle('hidden', isEditor);
+      document.getElementById('tab-editor-btn').className = isEditor ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white shadow text-slate-900 transition' : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('tab-a4-btn').className = !isEditor ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white shadow text-slate-900 transition' : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      if (!isEditor) renderA4Sheet();
+    }
+
+    function openApiModal() {
+      document.getElementById('api-key-input').value = state.apiKey;
+      document.getElementById('api-modal').classList.remove('hidden');
+    }
+    function closeApiModal() { document.getElementById('api-modal').classList.add('hidden'); }
+    function saveApiKey() {
+      state.apiKey = document.getElementById('api-key-input').value.trim();
+      localStorage.setItem('gemini_api_key', state.apiKey);
+      closeApiModal();
+      showToast('API Key সংরক্ষিত হয়েছে।');
+    }
+
+    function setPhotoSize(w, h, btn) {
+      state.photoWmm = w; state.photoHmm = h;
+      document.querySelectorAll('.size-btn').forEach(b => b.className = 'size-btn py-1.5 px-2 rounded-lg border border-slate-200 text-slate-700 text-[11px] font-bold');
+      if (btn) btn.className = 'size-btn py-1.5 px-2 rounded-lg border-2 border-amber-500 bg-amber-50 text-amber-800 text-[11px] font-bold';
+      if (workImgLoaded) {
+        editorCanvas.width = Math.round(w * 10);
+        editorCanvas.height = Math.round(h * 10);
+        renderEditor();
+      }
+      renderA4Sheet();
+    }
+
+    function setBgColor(color, btn) {
+      state.bgColor = color;
+      if (btn) {
+        document.querySelectorAll('.bg-swatch').forEach(b => b.classList.remove('border-amber-500'));
+        btn.classList.add('border-amber-500');
+      }
+      renderEditor();
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => restoreFromDataUrl(ev.target.result);
+      reader.readAsDataURL(file);
+    }
+
+    function restoreFromDataUrl(src) {
+      const img = new Image();
+      img.onload = () => {
+        workCanvas.width = img.width;
+        workCanvas.height = img.height;
+        workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+        workCtx.drawImage(img, 0, 0);
+        workImgLoaded = true;
+        editorCanvas.width = Math.round(state.photoWmm * 10);
+        editorCanvas.height = Math.round(state.photoHmm * 10);
+        state.zoom = 1; state.angle = 0; state.offsetX = 0; state.offsetY = 0; state.flipH = false;
+        state.history = []; state.redoHistory = [];
+        document.getElementById('upload-placeholder').classList.add('hidden');
+        editorCanvas.classList.remove('hidden');
+        renderEditor();
+        showToast('ছবি লোড হয়েছে!');
+      };
+      img.src = src;
+    }
+
+    function newPhoto() {
+      document.getElementById('file-input').value = '';
+      document.getElementById('file-input').click();
+    }
+
+    function saveHistory() {
+      if (!workImgLoaded) return;
+      state.history.push(workCanvas.toDataURL('image/png'));
+      if (state.history.length > 20) state.history.shift();
+      state.redoHistory = [];
+    }
+
+    function undoBgEdit() {
+      if (!state.history.length) return showToast('আনডু করার মতো কিছু নেই।');
+      state.redoHistory.push(workCanvas.toDataURL('image/png'));
+      const prev = state.history.pop();
+      const img = new Image();
+      img.onload = () => {
+        workCanvas.width = img.width; workCanvas.height = img.height;
+        workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+        workCtx.drawImage(img, 0, 0);
+        renderEditor();
+      };
+      img.src = prev;
+    }
+
+    function redoBgEdit() {
+      if (!state.redoHistory.length) return showToast('রিডু করার মতো কিছু নেই।');
+      state.history.push(workCanvas.toDataURL('image/png'));
+      const next = state.redoHistory.pop();
+      const img = new Image();
+      img.onload = () => {
+        workCanvas.width = img.width; workCanvas.height = img.height;
+        workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+        workCtx.drawImage(img, 0, 0);
+        renderEditor();
+      };
+      img.src = next;
+    }
+
+    function renderEditor() {
+      if (!workImgLoaded) return;
+      editorCtx.clearRect(0, 0, editorCanvas.width, editorCanvas.height);
+      if (state.bgColor !== 'transparent') {
+        editorCtx.fillStyle = state.bgColor;
+        editorCtx.fillRect(0, 0, editorCanvas.width, editorCanvas.height);
+      }
+
+      editorCtx.save();
+      editorCtx.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%)`;
+      editorCtx.translate(editorCanvas.width / 2 + state.offsetX, editorCanvas.height / 2 + state.offsetY);
+      editorCtx.rotate((state.angle * Math.PI) / 180);
+      editorCtx.scale(state.flipH ? -state.zoom : state.zoom, state.zoom);
+      const scale = Math.max(editorCanvas.width / workCanvas.width, editorCanvas.height / workCanvas.height);
+      const dw = workCanvas.width * scale;
+      const dh = workCanvas.height * scale;
+      editorCtx.drawImage(workCanvas, -dw / 2, -dh / 2, dw, dh);
+      editorCtx.restore();
+
+      if (state.tool === 'crop' && state.cropStart && state.cropEnd) {
+        const x = Math.min(state.cropStart.x, state.cropEnd.x);
+        const y = Math.min(state.cropStart.y, state.cropEnd.y);
+        const cw = Math.abs(state.cropEnd.x - state.cropStart.x);
+        const ch = Math.abs(state.cropEnd.y - state.cropStart.y);
+        editorCtx.save();
+        editorCtx.strokeStyle = '#f59e0b';
+        editorCtx.lineWidth = 3;
+        editorCtx.setLineDash([8, 6]);
+        editorCtx.strokeRect(x, y, cw, ch);
+        editorCtx.restore();
+      }
+
+      if (state.tool === 'pen' && state.penPoints.length > 0) {
+        editorCtx.save();
+        editorCtx.strokeStyle = '#10b981';
+        editorCtx.lineWidth = 2.5;
+        editorCtx.beginPath();
+        editorCtx.moveTo(state.penPoints[0].x, state.penPoints[0].y);
+        for (let i = 1; i < state.penPoints.length; i++) editorCtx.lineTo(state.penPoints[i].x, state.penPoints[i].y);
+        if (state.penPoints.length >= 3) {
+          editorCtx.closePath();
+          editorCtx.fillStyle = 'rgba(16,185,129,0.18)';
+          editorCtx.fill();
+        }
+        editorCtx.stroke();
+        state.penPoints.forEach((p, idx) => {
+          editorCtx.beginPath();
+          editorCtx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+          editorCtx.fillStyle = idx === 0 ? '#f59e0b' : '#ffffff';
+          editorCtx.fill();
+          editorCtx.stroke();
+        });
+        editorCtx.restore();
+      }
+    }
+
+    function selectTool(tool) {
+      state.tool = tool;
+      state.cropStart = null; state.cropEnd = null;
+      document.getElementById('btn-apply-crop').classList.add('hidden');
+      if (tool !== 'pen') {
+        state.penPoints = [];
+        document.getElementById('btn-apply-pen').classList.add('hidden');
+        document.getElementById('btn-clear-pen').classList.add('hidden');
+      }
+      document.querySelectorAll('.ps-tool-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tool === tool));
+      const labels = { move: 'মুভ মোড', crop: 'ক্রপ বক্স', pen: 'পেন টুল (ক্লিক করে পয়েন্ট বসান)', wand: 'ম্যাজিক ওয়ান্ড', brush: 'ব্রাশ', eraser: 'ইরেজার', bucket: 'পেইন্ট বাকেট', eyedropper: 'আইড্রপার' };
+      document.getElementById('mode-hint').textContent = `সক্রিয় টুল: ${labels[tool] || tool}`;
+      editorCanvas.style.cursor = tool === 'move' ? 'move' : 'crosshair';
+      renderEditor();
+    }
+
+    function getCanvasCoords(e) {
+      const rect = editorCanvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (editorCanvas.width / rect.width),
+        y: (e.clientY - rect.top) * (editorCanvas.height / rect.height)
+      };
+    }
+
+    editorCanvas.addEventListener('mousedown', e => {
+      if (!workImgLoaded) return;
+      const pt = getCanvasCoords(e);
+      if (state.tool === 'move') {
+        state.dragging = true;
+        state.dragStartX = pt.x - state.offsetX;
+        state.dragStartY = pt.y - state.offsetY;
+      } else if (state.tool === 'crop') {
+        state.dragging = true;
+        state.cropStart = pt;
+        state.cropEnd = pt;
+        document.getElementById('btn-apply-crop').classList.remove('hidden');
+      } else if (state.tool === 'pen') {
+        state.penPoints.push(pt);
+        if (state.penPoints.length >= 3) document.getElementById('btn-apply-pen').classList.remove('hidden');
+        document.getElementById('btn-clear-pen').classList.remove('hidden');
+        renderEditor();
+      } else if (state.tool === 'wand' || state.tool === 'bucket') {
+        saveHistory();
+        bakeTransformToWork();
+        const tol = Number(document.getElementById('bg-tolerance').value);
+        removeBgByColorAt(Math.round(pt.x), Math.round(pt.y), tol);
+        renderEditor();
+      } else if (state.tool === 'eyedropper') {
+        const px = editorCtx.getImageData(pt.x, pt.y, 1, 1).data;
+        const hex = '#' + [px[0], px[1], px[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+        setBgColor(hex);
+        showToast(`কালার পিক করা হয়েছে: ${hex}`);
+      } else if (state.tool === 'eraser' || state.tool === 'brush') {
+        saveHistory();
+        bakeTransformToWork();
+        state.dragging = true;
+        drawBrushOrErase(pt.x, pt.y);
+      }
+    });
+
+    editorCanvas.addEventListener('mousemove', e => {
+      if (!state.dragging || !workImgLoaded) return;
+      const pt = getCanvasCoords(e);
+      if (state.tool === 'move') {
+        state.offsetX = pt.x - state.dragStartX;
+        state.offsetY = pt.y - state.dragStartY;
+        renderEditor();
+      } else if (state.tool === 'crop') {
+        state.cropEnd = pt;
+        renderEditor();
+      } else if (state.tool === 'eraser' || state.tool === 'brush') {
+        drawBrushOrErase(pt.x, pt.y);
+      }
+    });
+
+    window.addEventListener('mouseup', () => { state.dragging = false; });
+
+    function bakeTransformToWork() {
+      const temp = document.createElement('canvas');
+      temp.width = editorCanvas.width; temp.height = editorCanvas.height;
+      const tCtx = temp.getContext('2d');
+      tCtx.translate(temp.width / 2 + state.offsetX, temp.height / 2 + state.offsetY);
+      tCtx.rotate((state.angle * Math.PI) / 180);
+      tCtx.scale(state.flipH ? -state.zoom : state.zoom, state.zoom);
+      const scale = Math.max(temp.width / workCanvas.width, temp.height / workCanvas.height);
+      const dw = workCanvas.width * scale; const dh = workCanvas.height * scale;
+      tCtx.drawImage(workCanvas, -dw / 2, -dh / 2, dw, dh);
+      workCanvas.width = temp.width; workCanvas.height = temp.height;
+      workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+      workCtx.drawImage(temp, 0, 0);
+      state.offsetX = 0; state.offsetY = 0; state.zoom = 1; state.angle = 0; state.flipH = false;
+      document.getElementById('zoom-slider').value = 100; document.getElementById('zoom-val').textContent = '100%';
+      document.getElementById('angle-slider').value = 0; document.getElementById('angle-val').textContent = '0°';
+    }
+
+    function drawBrushOrErase(x, y) {
+      workCtx.save();
+      if (state.tool === 'eraser') {
+        workCtx.globalCompositeOperation = 'destination-out';
+        workCtx.beginPath(); workCtx.arc(x, y, 16, 0, Math.PI * 2); workCtx.fill();
+      } else {
+        workCtx.fillStyle = state.bgColor === 'transparent' ? '#0ea5e9' : state.bgColor;
+        workCtx.beginPath(); workCtx.arc(x, y, 12, 0, Math.PI * 2); workCtx.fill();
+      }
+      workCtx.restore();
+      renderEditor();
+    }
+
+    function removeBgByColorAt(x, y, tol) {
+      const imgData = workCtx.getImageData(0, 0, workCanvas.width, workCanvas.height);
+      const d = imgData.data;
+      const idx = (y * workCanvas.width + x) * 4;
+      const tr = d[idx], tg = d[idx + 1], tb = d[idx + 2];
+      for (let i = 0; i < d.length; i += 4) {
+        const diff = Math.abs(d[i] - tr) + Math.abs(d[i + 1] - tg) + Math.abs(d[i + 2] - tb);
+        if (diff <= tol * 2.5) d[i + 3] = 0;
+      }
+      workCtx.putImageData(imgData, 0, 0);
+      showToast('ব্যাকগ্রাউন্ড পরিষ্কার হয়েছে।');
+    }
+
+    function applyCrop() {
+      if (!state.cropStart || !state.cropEnd) return;
+      saveHistory();
+      bakeTransformToWork();
+      const x = Math.min(state.cropStart.x, state.cropEnd.x);
+      const y = Math.min(state.cropStart.y, state.cropEnd.y);
+      const cw = Math.max(20, Math.abs(state.cropEnd.x - state.cropStart.x));
+      const ch = Math.max(20, Math.abs(state.cropEnd.y - state.cropStart.y));
+      const temp = document.createElement('canvas');
+      temp.width = cw; temp.height = ch;
+      temp.getContext('2d').drawImage(workCanvas, x, y, cw, ch, 0, 0, cw, ch);
+      workCanvas.width = cw; workCanvas.height = ch;
+      workCtx.drawImage(temp, 0, 0);
+      selectTool('move');
+      showToast('ছবি সফলভাবে ক্রপ করা হয়েছে।');
+    }
+
+    function clearPenPath() {
+      state.penPoints = [];
+      document.getElementById('btn-apply-pen').classList.add('hidden');
+      document.getElementById('btn-clear-pen').classList.add('hidden');
+      renderEditor();
+    }
+
+    function applyPenCutout() {
+      if (state.penPoints.length < 3 || !workImgLoaded) return showToast('অন্তত ৩টি পয়েন্ট বসিয়ে পাথ তৈরি করুন।');
+      saveHistory();
+      const temp = document.createElement('canvas');
+      temp.width = editorCanvas.width; temp.height = editorCanvas.height;
+      const tCtx = temp.getContext('2d');
+      tCtx.save();
+      tCtx.beginPath();
+      tCtx.moveTo(state.penPoints[0].x, state.penPoints[0].y);
+      for (let i = 1; i < state.penPoints.length; i++) tCtx.lineTo(state.penPoints[i].x, state.penPoints[i].y);
+      tCtx.closePath(); tCtx.clip();
+      tCtx.translate(temp.width / 2 + state.offsetX, temp.height / 2 + state.offsetY);
+      tCtx.rotate((state.angle * Math.PI) / 180);
+      tCtx.scale(state.flipH ? -state.zoom : state.zoom, state.zoom);
+      const scale = Math.max(temp.width / workCanvas.width, temp.height / workCanvas.height);
+      const dw = workCanvas.width * scale; const dh = workCanvas.height * scale;
+      tCtx.drawImage(workCanvas, -dw / 2, -dh / 2, dw, dh);
+      tCtx.restore();
+      workCanvas.width = temp.width; workCanvas.height = temp.height;
+      workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+      workCtx.drawImage(temp, 0, 0);
+      state.offsetX = 0; state.offsetY = 0; state.zoom = 1; state.angle = 0;
+      clearPenPath();
+      selectTool('move');
+      showToast('পেন টুল দিয়ে ব্যাকগ্রাউন্ড রিমুভ হয়েছে!');
+    }
+
+    function updateFilters() {
+      state.brightness = Number(document.getElementById('bright-slider').value);
+      state.contrast = Number(document.getElementById('contrast-slider').value);
+      document.getElementById('bright-val').textContent = state.brightness + '%';
+      document.getElementById('contrast-val').textContent = state.contrast + '%';
+      renderEditor();
+    }
+
+    function setZoom(val) {
+      state.zoom = Number(val) / 100;
+      document.getElementById('zoom-val').textContent = val + '%';
+      renderEditor();
+    }
+
+    function setAngle(val) {
+      state.angle = Number(val);
+      document.getElementById('angle-slider').value = val;
+      document.getElementById('angle-val').textContent = val + '°';
+      renderEditor();
+    }
+
+    function rotateRight90() { setAngle((state.angle + 90) % 360); }
+    function toggleFlip() { state.flipH = !state.flipH; renderEditor(); }
+    function centerHead() { state.offsetX = 0; state.offsetY = 0; renderEditor(); showToast('ছবি মাঝখানে বসানো হয়েছে।'); }
+
+    function applyQuickPreset(type) {
+      if (type === 'beauty') { state.brightness = 108; state.contrast = 106; }
+      if (type === 'bright') { state.brightness = 122; state.contrast = 104; }
+      if (type === 'studio') { state.brightness = 112; state.contrast = 116; }
+      document.getElementById('bright-slider').value = state.brightness;
+      document.getElementById('contrast-slider').value = state.contrast;
+      updateFilters();
+    }
+
+    function resetFilters() {
+      state.brightness = 100; state.contrast = 100; state.zoom = 1; state.angle = 0; state.offsetX = 0; state.offsetY = 0; state.flipH = false;
+      document.getElementById('bright-slider').value = 100;
+      document.getElementById('contrast-slider').value = 100;
+      document.getElementById('zoom-slider').value = 100;
+      document.getElementById('angle-slider').value = 0;
+      document.getElementById('bright-val').textContent = '100%';
+      document.getElementById('contrast-val').textContent = '100%';
+      document.getElementById('zoom-val').textContent = '100%';
+      document.getElementById('angle-val').textContent = '0°';
+      renderEditor();
+    }
+
+    function addTextPrompt() {
+      if (!workImgLoaded) return;
+      const text = prompt('ছবির নিচে লেখার নাম বা তারিখ লিখুন:');
+      if (!text) return;
+      saveHistory();
+      bakeTransformToWork();
+      workCtx.fillStyle = '#0f172a';
+      workCtx.font = 'bold 28px Hind Siliguri, sans-serif';
+      workCtx.textAlign = 'center';
+      workCtx.fillText(text, workCanvas.width / 2, workCanvas.height - 20);
+      renderEditor();
+    }
+
+    function generateAutoPassportAI() {
+      if (!workImgLoaded) return showToast('প্রথমে একটি ছবি আপলোড করুন।');
+      applyQuickPreset('studio');
+      centerHead();
+      showToast('অটো স্টুডিও লাইটিং ও পাসপোর্ট সেন্টারিং সম্পন্ন হয়েছে!');
+    }
+
+    function downloadSinglePhoto() {
+      if (!workImgLoaded) return showToast('প্রথমে একটি ছবি আপলোড করুন।');
+      const a = document.createElement('a');
+      a.download = `passport-${state.photoWmm}x${state.photoHmm}.png`;
+      a.href = editorCanvas.toDataURL('image/png');
+      a.click();
+    }
+
+    // A4 প্রিন্ট ও ডাউনলোড
+    function onA4ColsChange() {
+      const cols = Number(document.getElementById('a4-cols').value);
+      document.getElementById('a4-copies').value = cols;
+      renderA4Sheet();
+    }
+    function changeA4Copies(delta) {
+      const el = document.getElementById('a4-copies');
+      el.value = Math.max(1, Math.min(50, Number(el.value || 5) + delta));
+      renderA4Sheet();
+    }
+    function setA4Copies(n) {
+      document.getElementById('a4-copies').value = n;
+      renderA4Sheet();
+    }
+    function renderA4Sheet() {
+      const grid = document.getElementById('a4-grid');
+      const printArea = document.getElementById('print-area');
+      const cols = Number(document.getElementById('a4-cols').value);
+      const copies = Number(document.getElementById('a4-copies').value || 5);
+      const gap = Number(document.getElementById('a4-gap').value || 3);
+      const margin = Number(document.getElementById('a4-margin').value || 8);
+
+      printArea.style.width = '210mm';
+      printArea.style.height = '297mm';
+      printArea.style.padding = `${margin}mm`;
+      grid.style.gap = `${gap}mm`;
+      if (!workImgLoaded) {
+        grid.innerHTML = '<p class="text-sm text-slate-400 p-6">প্রথমে এডিটরে একটি ছবি আপলোড করুন।</p>';
+        return;
+      }
+      const dataUrl = editorCanvas.toDataURL('image/jpeg', 0.95);
+      const maxW = (210 - margin * 2 - gap * (cols - 1)) / cols;
+      const w = Math.min(state.photoWmm, maxW);
+      const h = (w / state.photoWmm) * state.photoHmm;
+
+      let html = '';
+      for (let i = 0; i < copies; i++) {
+        html += `<img src="${dataUrl}" style="width:${w.toFixed(2)}mm;height:${h.toFixed(2)}mm;object-fit:cover;border:0.25mm solid #cbd5e1;box-sizing:border-box;display:block;" />`;
+      }
+      grid.innerHTML = html;
+    }
+
+    function printA4Sheet() {
+      renderA4Sheet();
+      setTimeout(() => window.print(), 100);
+    }
+    function downloadA4Sheet() {
+      if (!workImgLoaded) return showToast('প্রথমে একটি ছবি আপলোড করুন।');
+      const canvas = document.createElement('canvas');
+      canvas.width = 2480; canvas.height = 3508; // সঠিক 300 DPI A4 (210mm x 297mm)
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const pxPerMm = 2480 / 210;
+      const cols = Number(document.getElementById('a4-cols').value);
+      const copies = Number(document.getElementById('a4-copies').value || 5);
+      const gap = Number(document.getElementById('a4-gap').value || 3) * pxPerMm;
+      const margin = Number(document.getElementById('a4-margin').value || 8) * pxPerMm;
+      const maxW = (canvas.width - margin * 2 - gap * (cols - 1)) / cols;
+      const w = Math.min(state.photoWmm * pxPerMm, maxW);
+      const h = (w / state.photoWmm) * state.photoHmm;
+
+      for (let i = 0; i < copies; i++) {
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        ctx.drawImage(editorCanvas, margin + c * (w + gap), margin + r * (h + gap), w, h);
+      }
+      const a = document.createElement('a');
+      a.download = `A4-passport-${copies}copies.jpg`;
+      a.href = canvas.toDataURL('image/jpeg', 0.95);
+      a.click();
+    }
+
+    // IndexedDB সংরক্ষিত ছবি (localStorage ফলব্যাকসহ)
+    let db = null;
+    const LS_KEY = 'passport_studio_saved_photos_v1';
+
+    function getFallbackPhotos() {
+      try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { return []; }
+    }
+    function setFallbackPhotos(arr) {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify(arr));
+        return true;
+      } catch {
+        showToast('ব্রাউজার স্টোরেজ পূর্ণ! কিছু পুরোনো ছবি মুছে আবার চেষ্টা করুন।');
+        return false;
+      }
+    }
+
+    try {
+      const req = indexedDB.open('PassportStudioDB', 1);
+      req.onupgradeneeded = e => {
+        db = e.target.result;
+        if (!db.objectStoreNames.contains('photos')) {
+          db.createObjectStore('photos', { keyPath: 'id', autoIncrement: true });
+        }
+      };
+      req.onsuccess = e => { db = e.target.result; renderSavedGallery(); };
+      req.onerror = () => { db = null; renderSavedGallery(); };
+    } catch {
+      db = null;
+      renderSavedGallery();
+    }
+
+    function saveCurrentWork() {
+      if (!workImgLoaded) return showToast('সংরক্ষণ করার জন্য প্রথমে একটি ছবি আপলোড করুন।');
+      const nameInput = document.getElementById('save-name-input').value.trim();
+      const item = {
+        name: nameInput || `ছবি ${new Date().toLocaleTimeString('bn-BD')}`,
+        size: `${state.photoWmm}×${state.photoHmm} mm`,
+        date: new Date().toLocaleDateString('bn-BD'),
+        img: editorCanvas.toDataURL('image/jpeg', 0.72)
+      };
+
+      if (db) {
+        try {
+          const tx = db.transaction('photos', 'readwrite');
+          tx.objectStore('photos').add(item);
+          tx.oncomplete = () => {
+            document.getElementById('save-name-input').value = '';
+            renderSavedGallery();
+            showToast('ছবি সফলভাবে সংরক্ষিত হয়েছে!');
+          };
+          tx.onerror = () => saveToLocalStorageFallback(item);
+          return;
+        } catch {
+          saveToLocalStorageFallback(item);
+          return;
+        }
+      }
+      saveToLocalStorageFallback(item);
+    }
+
+    function saveToLocalStorageFallback(item) {
+      const list = getFallbackPhotos();
+      item.id = Date.now();
+      list.push(item);
+      if (setFallbackPhotos(list)) {
+        document.getElementById('save-name-input').value = '';
+        renderSavedGallery();
+        showToast('ছবি সফলভাবে সংরক্ষিত হয়েছে!');
+      }
+    }
+
+    function renderSavedGallery() {
+      const q = (document.getElementById('search-saved-input').value || '').toLowerCase();
+      const container = document.getElementById('saved-gallery');
+
+      const paintList = (rawList) => {
+        const list = (rawList || []).slice().reverse().filter(it =>
+          (it.name || '').toLowerCase().includes(q) || (it.size && it.size.toLowerCase().includes(q))
+        );
+        if (!list.length) {
+          container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">কোনো ছবি পাওয়া যায়নি।</p>';
+          return;
+        }
+        container.innerHTML = list.map(it => `
+          <div class="p-2 rounded-xl border border-slate-200 bg-slate-50 flex flex-col gap-1.5">
+            <div class="flex items-center gap-2">
+              <img src="${it.img}" class="w-11 h-14 object-cover rounded border border-slate-300 bg-white" />
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-slate-800 truncate">${it.name}</p>
+                <p class="text-[10px] text-slate-500">${it.size} • ${it.date}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="openSavedPhoto(${it.id})" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">খুলুন</button>
+              <button onclick="askDeletePhoto(${it.id}, '${String(it.name).replace(/'/g, '')}')" class="py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">মুছুন</button>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      if (db) {
+        try {
+          const tx = db.transaction('photos', 'readonly');
+          tx.objectStore('photos').getAll().onsuccess = e => paintList(e.target.result);
+          tx.onerror = () => paintList(getFallbackPhotos());
+          return;
+        } catch {
+          paintList(getFallbackPhotos());
+          return;
+        }
+      }
+      paintList(getFallbackPhotos());
+    }
+
+    function openSavedPhoto(id) {
+      const loadItem = (it) => {
+        if (!it) return;
+        restoreFromDataUrl(it.img);
+        showToast(`"${it.name}" খোলা হয়েছে।`);
+      };
+      if (db) {
+        try {
+          const tx = db.transaction('photos', 'readonly');
+          tx.objectStore('photos').get(id).onsuccess = e => loadItem(e.target.result);
+          return;
+        } catch {}
+      }
+      loadItem(getFallbackPhotos().find(x => x.id === id));
+    }
+
+    function askDeletePhoto(id, name) {
+      state.pendingDeleteId = id;
+      document.getElementById('delete-modal-text').textContent = `"${name}" ছবিটি কি নিশ্চিতভাবে মুছে ফেলতে চান?`;
+      document.getElementById('delete-modal').classList.remove('hidden');
+    }
+    function closeDeleteModal() {
+      state.pendingDeleteId = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+    function confirmDeletePhoto() {
+      if (state.pendingDeleteId == null) return;
+      const done = () => {
+        closeDeleteModal();
+        renderSavedGallery();
+        showToast('ছবি মুছে ফেলা হয়েছে।');
+      };
+      if (db) {
+        try {
+          const tx = db.transaction('photos', 'readwrite');
+          tx.objectStore('photos').delete(state.pendingDeleteId);
+          tx.oncomplete = done;
+          return;
+        } catch {}
+      }
+      setFallbackPhotos(getFallbackPhotos().filter(x => x.id !== state.pendingDeleteId));
+      done();
+    }
+
+    // কিবোর্ড শর্টকাট
+    window.addEventListener('keydown', e => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'u') {
+        e.preventDefault(); newPhoto();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault(); undoBgEdit();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault(); redoBgEdit();
+      }
+    });
+
+    // ড্র্যাগ অ্যান্ড ড্রপ আপলোড
+    const dz = document.getElementById('canvas-dropzone');
+    dz.addEventListener('dragover', e => e.preventDefault());
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = ev => restoreFromDataUrl(ev.target.result);
+        reader.readAsDataURL(file);
+      }
+    });
+  </script>
+</body>
+</html>
